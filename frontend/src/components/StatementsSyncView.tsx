@@ -9,7 +9,7 @@ import {
   uploadMoneyForwardSession,
   uploadStatements,
 } from "../api";
-import { formatShortDateTime, monthLabel } from "../format";
+import { formatShortDateTime, monthLabel, monthShort } from "../format";
 import type { BulkStatementImportResponse, MissingStatementsResponse, SyncStatus } from "../types";
 
 interface StatementsSyncViewProps {
@@ -97,6 +97,20 @@ export function StatementsSyncView({
 
   const coverageAccounts = missing?.accounts ?? [];
   const matrixMonths = (missing?.all_months ?? []).slice(0, 12);
+  const primaryYear = matrixMonths[0]?.split("-")[0] ?? "";
+
+  function coverageBadge(st: string) {
+    if (st === "verified") {
+      return { symbol: "✓", cls: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" };
+    }
+    if (st === "needs_statement") {
+      return { symbol: "!", cls: "bg-amber-500/15 text-amber-300 border-amber-500/35" };
+    }
+    if (st === "partial") {
+      return { symbol: "◐", cls: "bg-sky-500/15 text-sky-300 border-sky-500/35" };
+    }
+    return { symbol: "◔", cls: "bg-slate-700/40 text-slate-300 border-slate-600/50" };
+  }
 
   return (
     <div className="space-y-4">
@@ -225,7 +239,62 @@ export function StatementsSyncView({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile: Stacked per-account cards with 6-col month grid (all 12 months visible, no horizontal scroll) */}
+          <div className="md:hidden space-y-2.5">
+            {coverageAccounts.map((a) => (
+              <div
+                key={a.account_id}
+                className="p-3 rounded-lg bg-[#0C0F17] border border-[#1C2333] space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-100 truncate">{a.account_name}</span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {a.months_needing_statements > 0 && (
+                      <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        {a.months_needing_statements}
+                      </span>
+                    )}
+                    <span className="text-[11px] font-mono text-slate-500">
+                      {a.last_verified_date ?? "—"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-6 gap-1.5">
+                  {matrixMonths.map((m) => {
+                    const st = a.month_status[m];
+                    const yr = m.split("-")[0];
+                    const label = monthShort(m, yr !== primaryYear);
+                    if (!st) {
+                      return (
+                        <div
+                          key={m}
+                          className="flex flex-col items-center justify-center py-1.5 rounded-md border border-[#181E2A] bg-[#0F1219]/60 text-slate-700"
+                        >
+                          <span className="text-[10px] font-mono leading-tight">{label}</span>
+                          <span className="text-xs font-mono leading-tight mt-0.5">—</span>
+                        </div>
+                      );
+                    }
+                    const badge = coverageBadge(st);
+                    return (
+                      <button
+                        key={m}
+                        onClick={() => onInspectSlice(a.account_id, m)}
+                        className={`flex flex-col items-center justify-center py-1.5 rounded-md border hover:brightness-125 active:scale-95 transition ${badge.cls}`}
+                      >
+                        <span className="text-[10px] font-mono leading-tight opacity-85">{label}</span>
+                        <span className="text-xs font-bold leading-tight mt-0.5">{badge.symbol}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop: Compact horizontal matrix table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-xs border-collapse">
               <thead>
                 <tr className="border-b border-[#1E2534] text-slate-500">
@@ -253,14 +322,7 @@ export function StatementsSyncView({
                           </td>
                         );
                       }
-                      const badge =
-                        st === "verified"
-                          ? { symbol: "✓", cls: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" }
-                          : st === "needs_statement"
-                            ? { symbol: "!", cls: "bg-amber-500/15 text-amber-300 border-amber-500/35" }
-                            : st === "partial"
-                              ? { symbol: "◐", cls: "bg-sky-500/15 text-sky-300 border-sky-500/35" }
-                              : { symbol: "◔", cls: "bg-slate-700/40 text-slate-300 border-slate-600/50" };
+                      const badge = coverageBadge(st);
 
                       return (
                         <td key={m} className="px-2 py-2 text-center">

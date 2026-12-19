@@ -36,11 +36,19 @@ export function formatShortDateTime(iso: string | null | undefined): string {
   });
 }
 
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 export function monthLabel(yyyyMm: string): string {
   const [y, m] = yyyyMm.split("-");
-  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const idx = Number(m) - 1;
-  return idx >= 0 && idx < 12 ? `${names[idx]} '${y.slice(2)}` : yyyyMm;
+  return idx >= 0 && idx < 12 ? `${MONTH_NAMES[idx]} '${y.slice(2)}` : yyyyMm;
+}
+
+export function monthShort(yyyyMm: string, showYear = false): string {
+  const [y, m] = yyyyMm.split("-");
+  const idx = Number(m) - 1;
+  if (idx < 0 || idx >= 12) return yyyyMm;
+  return showYear ? `${MONTH_NAMES[idx]} '${y.slice(2)}` : MONTH_NAMES[idx];
 }
 
 export function monthDateBounds(yyyyMm: string): { start: string; end: string } {
