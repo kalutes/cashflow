@@ -1,7 +1,9 @@
-import { useEffect } from "react";
-import { CheckCircle2, Clock, Download, ExternalLink, FileText, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CheckCircle2, Clock, Download, ExternalLink, Eye, FileText, X } from "lucide-react";
+import { downloadStatementFile } from "../api";
 import { formatMajor, formatMinor, parseDecimal } from "../format";
 import type { Currency, Transaction } from "../types";
+import { StatementPreviewModal } from "./StatementPreviewModal";
 
 interface TransactionDetailModalProps {
   transaction: Transaction | null;
@@ -10,22 +12,27 @@ interface TransactionDetailModalProps {
 }
 
 export function TransactionDetailModal({ transaction, currency, onClose }: TransactionDetailModalProps) {
+  const [previewOpen, setPreviewOpen] = useState(false);
+
   useEffect(() => {
-    if (!transaction) return;
+    setPreviewOpen(false);
+  }, [transaction?.id]);
+
+  useEffect(() => {
+    if (!transaction || previewOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [transaction, onClose]);
+  }, [transaction, previewOpen, onClose]);
 
   if (!transaction) return null;
 
   const converted = currency === "JPY" ? transaction.amount_jpy : transaction.amount_usd;
+  const statementFilename = transaction.statement_archived_name || transaction.statement_original_filename || "";
+  const isCsvStatement = statementFilename.toLowerCase().endsWith(".csv");
   const statementOpenUrl = transaction.statement_id ? `/api/statements/${transaction.statement_id}/file` : null;
-  const statementDownloadUrl = transaction.statement_id
-    ? `/api/statements/${transaction.statement_id}/file?download=1`
-    : null;
 
   const extraEntries = Object.entries(transaction.raw_payload || {}).filter(
     ([, v]) => v !== null && v !== undefined && v !== "" && typeof v !== "object"
@@ -43,23 +50,23 @@ export function TransactionDetailModal({ transaction, currency, onClose }: Trans
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[#1E2534] bg-[#0F1219]">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               {transaction.verification_status === "verified" ? (
-                <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                   <CheckCircle2 className="w-3 h-3" /> Verified
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
                   <Clock className="w-3 h-3" /> Provisional
                 </span>
               )}
               {(transaction.kind === "cc_payment" || transaction.kind === "transfer") && (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-[#1E293B] text-slate-400">
+                <span className="text-xs px-2 py-0.5 rounded-md bg-[#1E293B] text-slate-400">
                   {transaction.kind === "cc_payment" ? "CC Payment" : "Transfer"}
                 </span>
               )}
               {transaction.category_name && (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-300 border border-sky-500/20">
+                <span className="text-xs px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-300 border border-sky-500/20">
                   {transaction.category_group
                     ? `${transaction.category_group} · ${transaction.category_name}`
                     : transaction.category_name}
@@ -78,7 +85,7 @@ export function TransactionDetailModal({ transaction, currency, onClose }: Trans
         </div>
 
         {/* Body */}
-        <div className="p-5 space-y-4 overflow-y-auto">
+        <div className="p-5 pb-safe sm:pb-5 space-y-4 overflow-y-auto">
           {/* Amount */}
           <div className="p-3.5 rounded-xl bg-[#0C0F17] border border-[#1C2333] flex items-baseline justify-between gap-3">
             <div
@@ -116,23 +123,38 @@ export function TransactionDetailModal({ transaction, currency, onClose }: Trans
                 </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                <a
-                  href={statementOpenUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-[#04130D] hover:bg-emerald-400 transition"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  Open
-                </a>
-                {statementDownloadUrl && (
+                {isCsvStatement ? (
+                  <button
+                    onClick={() => setPreviewOpen(true)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-[#04130D] hover:bg-emerald-400 transition"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    Open
+                  </button>
+                ) : (
                   <a
-                    href={statementDownloadUrl}
+                    href={statementOpenUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-[#04130D] hover:bg-emerald-400 transition"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Open
+                  </a>
+                )}
+                {transaction.statement_id && (
+                  <button
+                    onClick={() =>
+                      void downloadStatementFile(
+                        transaction.statement_id!,
+                        statementFilename.split("/").pop() || "statement"
+                      )
+                    }
                     className="p-1.5 rounded-lg bg-[#182030] border border-[#2A3548] text-slate-200 hover:bg-[#1E293B] transition"
                     title="Download"
                   >
                     <Download className="w-3.5 h-3.5" />
-                  </a>
+                  </button>
                 )}
               </div>
             </div>
@@ -177,6 +199,15 @@ export function TransactionDetailModal({ transaction, currency, onClose }: Trans
           )}
         </div>
       </div>
+      {previewOpen && transaction.statement_id && (
+        <StatementPreviewModal
+          statementId={transaction.statement_id}
+          filename={statementFilename}
+          highlightDate={transaction.transacted_date}
+          highlightAmount={transaction.amount_minor}
+          onClose={() => setPreviewOpen(false)}
+        />
+      )}
     </div>
   );
 }

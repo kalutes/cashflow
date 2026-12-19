@@ -1,5 +1,5 @@
-const CACHE_NAME = "cashflow-shell-v1";
-const SHELL_ASSETS = ["/", "/manifest.webmanifest", "/icon.svg", "/icon-192.png"];
+const CACHE_NAME = "cashflow-shell-v2";
+const SHELL_ASSETS = ["/", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

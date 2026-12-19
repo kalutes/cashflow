@@ -111,7 +111,7 @@ export function OverviewView({
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Statements</span>
             {missingCount > 0 && (
-              <span className="font-mono px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              <span className="font-mono px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
                 {missingCount} needed
               </span>
             )}
@@ -168,17 +168,7 @@ export function OverviewView({
 
       {/* Monthly Cashflow */}
       <div className="p-4 rounded-xl bg-[#121621] border border-[#1E2534]">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">Monthly Cashflow</h2>
-          <div className="flex items-center gap-3 text-xs text-slate-500">
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-xs bg-emerald-500" /> In
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-xs bg-rose-500" /> Out
-            </span>
-          </div>
-        </div>
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Monthly Cashflow</h2>
 
         {chartMonths.length === 0 ? (
           <div className="text-xs text-slate-500 py-8 text-center">No cashflow data</div>
@@ -264,12 +254,12 @@ export function OverviewView({
                       )}
                       <span className="text-xs font-medium text-slate-100 truncate">{t.merchant}</span>
                       {t.category_name && (
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/20 shrink-0">
+                        <span className="text-xs px-1.5 py-0.5 rounded-md bg-sky-500/10 text-sky-300 border border-sky-500/20 shrink-0">
                           {t.category_name}
                         </span>
                       )}
                       {(t.kind === "cc_payment" || t.kind === "transfer") && (
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-[#1E293B] text-slate-400 shrink-0">
+                        <span className="text-xs px-1.5 py-0.5 rounded-md bg-[#1E293B] text-slate-400 shrink-0">
                           {t.kind === "cc_payment" ? "CC" : "Transfer"}
                         </span>
                       )}

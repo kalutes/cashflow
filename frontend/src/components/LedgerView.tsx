@@ -164,7 +164,7 @@ export function LedgerView({
             {filters.month && (
               <button
                 onClick={() => onChangeFilters({ ...filters, month: "" }, true)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
               >
                 {monthLabel(filters.month)}
                 <X className="w-3 h-3" />
@@ -209,17 +209,17 @@ export function LedgerView({
                       )}
                       <span className="text-xs font-medium text-slate-100 truncate">{t.merchant}</span>
                       {t.category_name && (
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/20 shrink-0">
+                        <span className="text-xs px-1.5 py-0.5 rounded-md bg-sky-500/10 text-sky-300 border border-sky-500/20 shrink-0">
                           {t.category_name}
                         </span>
                       )}
                       {t.status === "pending" && (
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 shrink-0">
+                        <span className="text-xs px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 shrink-0">
                           Pending
                         </span>
                       )}
                       {(t.kind === "cc_payment" || t.kind === "transfer") && (
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-[#1E293B] text-slate-400 shrink-0">
+                        <span className="text-xs px-1.5 py-0.5 rounded-md bg-[#1E293B] text-slate-400 shrink-0">
                           {t.kind === "cc_payment" ? "CC" : "Transfer"}
                         </span>
                       )}

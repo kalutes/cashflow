@@ -1,6 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0B0D12"/>
-  <rect x="24" y="24" width="464" height="464" rx="92" fill="#121621" stroke="#1E2534" stroke-width="8"/>
-  <rect x="86" y="86" width="340" height="340" rx="68" fill="#10B981"/>
-  <text x="256" y="302" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="800" font-size="168" fill="#04130D">¥$</text>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141B2B"/>
+      <stop offset="100%" stop-color="#080B10"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <text x="182" y="294" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="800" font-size="220" fill="#34D399">¥</text>
+  <text x="332" y="290" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="800" font-size="206" fill="#F8FAFC">$</text>
+  <rect x="102" y="384" width="182" height="26" rx="8" fill="#10B981"/>
+  <rect x="298" y="384" width="112" height="26" rx="8" fill="#F43F5E"/>
 </svg>

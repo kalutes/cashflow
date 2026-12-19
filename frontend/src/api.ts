@@ -149,3 +149,27 @@ export function uploadStatements(files: File[], force = false): Promise<BulkStat
     body: form,
   });
 }
+
+export async function fetchStatementText(statementId: string): Promise<string> {
+  const resp = await fetch(`/api/statements/${statementId}/file`, { credentials: "same-origin" });
+  if (!resp.ok) {
+    throw new ApiError(resp.status, `${resp.status} ${resp.statusText}`);
+  }
+  return resp.text();
+}
+
+export async function downloadStatementFile(statementId: string, fallbackName: string): Promise<void> {
+  const resp = await fetch(`/api/statements/${statementId}/file?download=1`, { credentials: "same-origin" });
+  if (!resp.ok) {
+    throw new ApiError(resp.status, `${resp.status} ${resp.statusText}`);
+  }
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

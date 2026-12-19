@@ -172,7 +172,7 @@ export default function App() {
   return (
     <div className="min-h-dvh flex flex-col bg-[#0B0D12] text-[#F8FAFC]">
       {/* Top Bar */}
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 px-4 py-3 border-b border-[#1E2430] bg-[#0F1219]/95 backdrop-blur">
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 px-4 pt-safe pb-3 border-b border-[#1E2430] bg-[#0F1219]">
         <a href="/" onClick={handleLinkClick("overview")} className="flex items-center gap-2.5 min-w-0">
           <div className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs font-mono bg-emerald-500 text-[#04130D] shrink-0">
             ¥$
@@ -244,7 +244,7 @@ export default function App() {
                     {item.label}
                   </span>
                   {item.badge !== undefined && item.badge > 0 && (
-                    <span className="font-mono text-xs px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <span className="font-mono text-xs px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30">
                       {item.badge}
                     </span>
                   )}
@@ -336,7 +336,7 @@ export default function App() {
               <span className="relative">
                 <Icon className="w-4 h-4" />
                 {item.badge !== undefined && item.badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-[#0B0D12] font-mono font-bold text-[10px] leading-4 text-center">
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded bg-amber-500 text-[#0B0D12] font-mono font-bold text-[10px] leading-4 text-center">
                     {item.badge}
                   </span>
                 )}
