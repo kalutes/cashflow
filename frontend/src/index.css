@@ -16,26 +16,6 @@
   padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
 }
 
-@media (display-mode: standalone) {
-  .pt-safe {
-    padding-top: calc(1rem + env(safe-area-inset-top, 0px));
-  }
-
-  /* Suppresses iOS WebKit's automatic progressive top-edge frosted blur in standalone PWAs */
-  .ios-blur-fix {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 14px;
-    z-index: 2147483647;
-    pointer-events: none;
-    background-color: #0F1219;
-    -webkit-background-clip: text;
-    background-clip: text;
-  }
-}
-
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
