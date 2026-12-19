@@ -1,0 +1,67 @@
+# Cashflow — TrueNAS Custom App / Dockge Compose (prebuilt GHCR images)
+# Mount DATA_DIR to a TrueNAS dataset (e.g. /mnt/pool/apps/cashflow) for ZFS snapshots.
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cashflow}
+      POSTGRES_USER: ${POSTGRES_USER:-cashflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cashflow_local_pw}
+      TZ: ${TZ:-Asia/Tokyo}
+    volumes:
+      - ${DATA_DIR:-/mnt/pool/apps/cashflow}/pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cashflow} -d ${POSTGRES_DB:-cashflow}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mf-collector:
+    image: ghcr.io/kalutes/cashflow-mf-collector:latest
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Asia/Tokyo}
+      MF_STATE_DIR: /data/mf-state
+      MF_HEADLESS: ${MF_HEADLESS:-true}
+      MF_REQUEST_DELAY_MS: ${MF_REQUEST_DELAY_MS:-1500}
+    volumes:
+      - ${DATA_DIR:-/mnt/pool/apps/cashflow}/mf-state:/data/mf-state
+    shm_size: "1gb"
+    expose:
+      - "8001"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  api:
+    image: ghcr.io/kalutes/cashflow-api:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      mf-collector:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-Asia/Tokyo}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cashflow}:${POSTGRES_PASSWORD:-cashflow_local_pw}@db:5432/${POSTGRES_DB:-cashflow}
+      MF_COLLECTOR_URL: http://mf-collector:8001
+      SIMPLEFIN_ACCESS_URL: ${SIMPLEFIN_ACCESS_URL:-}
+      APP_PASSWORD: ${APP_PASSWORD:-}
+      ENABLE_SCHEDULER: ${ENABLE_SCHEDULER:-true}
+      SYNC_TIMEZONE: ${TZ:-Asia/Tokyo}
+      US_LOCAL_TIMEZONE: ${US_LOCAL_TIMEZONE:-America/Los_Angeles}
+      JP_LOCAL_TIMEZONE: ${JP_LOCAL_TIMEZONE:-Asia/Tokyo}
+      STATEMENTS_DIR: /data/statements
+    volumes:
+      - ${DATA_DIR:-/mnt/pool/apps/cashflow}/statements:/data/statements
+    ports:
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5

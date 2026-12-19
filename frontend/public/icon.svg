@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0B0D12"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="#121621" stroke="#1E2534" stroke-width="8"/>
+  <rect x="86" y="86" width="340" height="340" rx="68" fill="#10B981"/>
+  <text x="256" y="302" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="800" font-size="168" fill="#04130D">¥$</text>
+</svg>
