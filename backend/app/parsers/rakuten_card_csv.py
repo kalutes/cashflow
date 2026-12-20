@@ -97,6 +97,7 @@ class RakutenCardCsvParser:
                 period_end = tx_date
 
             merchant = normalize_japanese_text(raw_merchant) or "Rakuten Card Transaction"
+            norm_user = normalize_japanese_text(raw_user)
             txs.append(
                 ParsedStatementTx(
                     transacted_date=tx_date,
@@ -106,8 +107,9 @@ class RakutenCardCsvParser:
                     raw_description=raw_merchant.strip() or merchant,
                     merchant=merchant,
                     kind="expense" if amount_minor < 0 else "income",
+                    raw_spender=norm_user or None,
                     raw_payload={
-                        "user": normalize_japanese_text(raw_user),
+                        "user": norm_user,
                         "payment_method": normalize_japanese_text(raw_pay_method),
                         "fee_minor": decimal_str_to_minor(raw_fee, "JPY") if raw_fee else 0,
                         "billing_minor": decimal_str_to_minor(raw_billing, "JPY") if raw_billing else 0,

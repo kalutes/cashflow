@@ -87,13 +87,14 @@ def get_monthly_cashflow(
 def get_spending_breakdown(
     start_date: str,
     end_date: str,
-    group_by: Literal["category", "group", "merchant", "account"] = "category",
+    group_by: Literal["category", "group", "merchant", "account", "spender"] = "category",
     currency: Literal["JPY", "USD"] = "JPY",
     direction: Literal["outflow", "inflow", "all"] = "outflow",
+    spender: str | None = None,
     include_transfers: bool = False,
     limit: int = 30,
 ) -> dict[str, Any]:
-    """Aggregate transactions in [start_date, end_date] (YYYY-MM-DD) by category, category group, merchant, or account with exact totals and % shares."""
+    """Aggregate transactions in [start_date, end_date] (YYYY-MM-DD) by category, category group, merchant, account, or spender with exact totals and % shares."""
     with app_db.SessionLocal() as db:
         return analytics.get_spending_breakdown(
             db,
@@ -102,6 +103,7 @@ def get_spending_breakdown(
             group_by=group_by,
             currency=currency,
             direction=direction,
+            spender=spender,
             include_transfers=include_transfers,
             limit=limit,
         )
@@ -114,9 +116,10 @@ def compare_periods(
     period_b_start: str,
     period_b_end: str,
     currency: Literal["JPY", "USD"] = "JPY",
+    spender: str | None = None,
     include_transfers: bool = False,
 ) -> dict[str, Any]:
-    """Compare two date ranges (YYYY-MM-DD) side-by-side: income, expense, net, and largest category/merchant spending deltas (Period B minus Period A)."""
+    """Compare two date ranges (YYYY-MM-DD) side-by-side: income, expense, net, and largest category/merchant spending deltas (Period B minus Period A). Optionally filter by spender."""
     with app_db.SessionLocal() as db:
         return analytics.compare_periods(
             db,
@@ -125,6 +128,7 @@ def compare_periods(
             period_b_start=date.fromisoformat(period_b_start),
             period_b_end=date.fromisoformat(period_b_end),
             currency=currency,
+            spender=spender,
             include_transfers=include_transfers,
         )
 
@@ -151,6 +155,7 @@ def search_transactions(
     end_date: str | None = None,
     account: str | None = None,
     category: str | None = None,
+    spender: str | None = None,
     uncategorized_only: bool = False,
     query: str | None = None,
     min_amount: float | None = None,
@@ -160,7 +165,7 @@ def search_transactions(
     include_pending: bool = True,
     limit: int = 100,
 ) -> dict[str, Any]:
-    """Search and filter individual transactions. Dates use YYYY-MM-DD; account accepts ID, statement_key, or display name substring; min/max_amount filter absolute converted amount."""
+    """Search and filter individual transactions. Dates use YYYY-MM-DD; account accepts ID, statement_key, or display name substring; spender filters by resolved spender name (or 'untagged'); min/max_amount filter absolute converted amount."""
     with app_db.SessionLocal() as db:
         return analytics.search_transactions_rich(
             db,
@@ -168,6 +173,7 @@ def search_transactions(
             end_date=_parse_iso_date(end_date),
             account=account,
             category=category,
+            spender=spender,
             uncategorized_only=uncategorized_only,
             query=query,
             min_amount=min_amount,

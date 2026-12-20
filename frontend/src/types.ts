@@ -13,6 +13,9 @@ export interface Account {
   display_name: string;
   account_type: "checking" | "savings" | "credit_card" | "cash" | string;
   currency: Currency;
+  default_spender: string | null;
+  spender_aliases: Record<string, string>;
+  observed_raw_spenders: string[];
   is_active: boolean;
   latest_balance_minor: number | null;
   latest_balance_as_of: string | null;
@@ -43,6 +46,8 @@ export interface Transaction {
   kind: "income" | "expense" | "transfer" | "cc_payment" | string;
   transfer_pair_id: string | null;
   excluded_from_cashflow: boolean;
+  spender: string | null;
+  raw_spender: string | null;
   category_name: string | null;
   category_group: string | null;
   raw_payload: Record<string, unknown>;

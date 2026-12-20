@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Search, X } from "lucide-react";
 import { fetchTransactions } from "../api";
 import { formatMajor, formatMinor, monthDateBounds, monthLabel, parseDecimal } from "../format";
@@ -53,6 +53,7 @@ export function LedgerView({
     const bounds = filters.month ? monthDateBounds(filters.month) : null;
     fetchTransactions({
       account_id: filters.account || undefined,
+      spender: filters.spender || undefined,
       verification_status: filters.status || undefined,
       include_excluded: !filters.hideTransfers,
       start_date: bounds?.start,
@@ -76,7 +77,22 @@ export function LedgerView({
     return () => {
       cancelled = true;
     };
-  }, [filters.account, filters.status, filters.hideTransfers, filters.month, filters.q, refreshKey]);
+  }, [filters.account, filters.spender, filters.status, filters.hideTransfers, filters.month, filters.q, refreshKey]);
+
+  const spenderOptions = useMemo(() => {
+    const names = new Set<string>();
+    for (const a of accounts) {
+      if (a.default_spender) names.add(a.default_spender);
+      for (const raw of a.observed_raw_spenders || []) {
+        const mapped = a.spender_aliases?.[raw]?.trim();
+        names.add(mapped || raw);
+      }
+      for (const mapped of Object.values(a.spender_aliases || {})) {
+        if (mapped.trim()) names.add(mapped.trim());
+      }
+    }
+    return Array.from(names).sort((a, b) => a.localeCompare(b));
+  }, [accounts]);
 
   async function loadMore() {
     setLoadingMore(true);
@@ -84,6 +100,7 @@ export function LedgerView({
       const bounds = filters.month ? monthDateBounds(filters.month) : null;
       const more = await fetchTransactions({
         account_id: filters.account || undefined,
+        spender: filters.spender || undefined,
         verification_status: filters.status || undefined,
         include_excluded: !filters.hideTransfers,
         start_date: bounds?.start,
@@ -128,6 +145,22 @@ export function LedgerView({
               </option>
             ))}
           </select>
+
+          {spenderOptions.length > 0 && (
+            <select
+              value={filters.spender}
+              onChange={(e) => onChangeFilters({ ...filters, spender: e.target.value }, true)}
+              className="px-2.5 py-1.5 rounded-lg text-xs bg-[#0C0F17] border border-[#263042] text-slate-200 outline-none focus:border-emerald-500/70"
+            >
+              <option value="">All Spenders</option>
+              {spenderOptions.map((sp) => (
+                <option key={sp} value={sp}>
+                  {sp}
+                </option>
+              ))}
+              <option value="__untagged__">Untagged</option>
+            </select>
+          )}
 
           <div className="inline-flex rounded-lg p-0.5 bg-[#0C0F17] border border-[#263042] text-xs">
             {(
@@ -208,6 +241,11 @@ export function LedgerView({
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0 mx-[3px]" />
                       )}
                       <span className="text-xs font-medium text-slate-100 truncate">{t.merchant}</span>
+                      {t.spender && (
+                        <span className="text-xs px-1.5 py-0.5 rounded-md bg-violet-500/10 text-violet-300 border border-violet-500/20 shrink-0">
+                          {t.spender}
+                        </span>
+                      )}
                       {t.category_name && (
                         <span className="text-xs px-1.5 py-0.5 rounded-md bg-sky-500/10 text-sky-300 border border-sky-500/20 shrink-0">
                           {t.category_name}

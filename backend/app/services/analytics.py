@@ -17,6 +17,7 @@ from app.services.categorization import CategoryResolver, resolve_account_by_ref
 from app.services.fx import FxLookupCache
 from app.services.money import convert_minor_to_usd_and_jpy, normalize_description
 from app.services.reconciliation import compute_missing_statements
+from app.services.spenders import resolve_tx_spender
 
 DisplayCurrency = Literal["JPY", "USD"]
 
@@ -107,6 +108,9 @@ def get_financial_overview(db: Session, currency: DisplayCurrency = "JPY") -> di
                 "currency": a.currency,
                 "provider": a.provider,
                 "statement_key": a.statement_key,
+                "default_spender": a.default_spender,
+                "spender_aliases": a.spender_aliases,
+                "observed_raw_spenders": a.observed_raw_spenders,
             }
             for a in accounts
         ],
@@ -193,13 +197,23 @@ def get_monthly_cashflow_report(
     }
 
 
+def _matches_spender_filter(tx: Transaction, spender_filter: str | None) -> bool:
+    if not spender_filter:
+        return True
+    resolved = resolve_tx_spender(tx)
+    if spender_filter == "__untagged__" or spender_filter == "untagged":
+        return resolved is None
+    return (resolved or "").lower() == spender_filter
+
+
 def get_spending_breakdown(
     db: Session,
     start_date: date,
     end_date: date,
-    group_by: Literal["category", "group", "merchant", "account"] = "category",
+    group_by: Literal["category", "group", "merchant", "account", "spender"] = "category",
     currency: DisplayCurrency = "JPY",
     direction: Literal["outflow", "inflow", "all"] = "outflow",
+    spender: str | None = None,
     include_transfers: bool = False,
     limit: int = 30,
 ) -> dict[str, Any]:
@@ -223,7 +237,8 @@ def get_spending_breakdown(
     elif direction == "inflow":
         stmt = stmt.where(Transaction.amount_minor > 0)
 
-    txs = db.execute(stmt).scalars().all()
+    spender_filter = spender.strip().lower() if spender and spender.strip() else None
+    txs = [tx for tx in db.execute(stmt).scalars().all() if _matches_spender_filter(tx, spender_filter)]
 
     buckets: dict[str, dict[str, Any]] = defaultdict(
         lambda: {"total": Decimal("0"), "count": 0, "group": None}
@@ -243,6 +258,9 @@ def get_spending_breakdown(
         elif group_by == "merchant":
             key = tx.merchant
             grp = res.name if res else "Uncategorized"
+        elif group_by == "spender":
+            key = resolve_tx_spender(tx) or "Untagged"
+            grp = None
         else:
             key = tx.account.display_name
             grp = tx.account.currency
@@ -286,21 +304,27 @@ def compare_periods(
     period_b_start: date,
     period_b_end: date,
     currency: DisplayCurrency = "JPY",
+    spender: str | None = None,
     include_transfers: bool = False,
 ) -> dict[str, Any]:
     resolver = CategoryResolver(db)
     fx = FxLookupCache(db)
+    spender_filter = spender.strip().lower() if spender and spender.strip() else None
 
     def _summarize(s: date, e: date) -> dict[str, Any]:
-        stmt = select(Transaction).where(
-            Transaction.verification_status != "superseded",
-            Transaction.status == "posted",
-            Transaction.transacted_date >= s,
-            Transaction.transacted_date <= e,
+        stmt = (
+            select(Transaction)
+            .options(joinedload(Transaction.account))
+            .where(
+                Transaction.verification_status != "superseded",
+                Transaction.status == "posted",
+                Transaction.transacted_date >= s,
+                Transaction.transacted_date <= e,
+            )
         )
         if not include_transfers:
             stmt = stmt.where(Transaction.excluded_from_cashflow.is_(False))
-        txs = db.execute(stmt).scalars().all()
+        txs = [tx for tx in db.execute(stmt).scalars().all() if _matches_spender_filter(tx, spender_filter)]
 
         income = Decimal("0")
         expense = Decimal("0")
@@ -491,6 +515,7 @@ def search_transactions_rich(
     end_date: date | None = None,
     account: str | None = None,
     category: str | None = None,
+    spender: str | None = None,
     uncategorized_only: bool = False,
     query: str | None = None,
     min_amount: float | None = None,
@@ -526,6 +551,7 @@ def search_transactions_rich(
 
     rows = db.execute(stmt).scalars().all()
     cat_filter = category.strip().lower() if category and category.strip() else None
+    spender_filter = spender.strip().lower() if spender and spender.strip() else None
     max_results = max(1, min(limit, 500))
 
     matched: list[dict[str, Any]] = []
@@ -533,6 +559,8 @@ def search_transactions_rich(
     total_converted = Decimal("0")
 
     for tx in rows:
+        if not _matches_spender_filter(tx, spender_filter):
+            continue
         res = resolver.resolve(tx)
         if uncategorized_only and res is not None:
             continue
@@ -562,6 +590,7 @@ def search_transactions_rich(
                     "id": str(tx.id),
                     "date": tx.transacted_date.isoformat(),
                     "account": tx.account.display_name,
+                    "spender": resolve_tx_spender(tx),
                     "merchant": tx.merchant,
                     "raw_description": tx.raw_description,
                     "amount_native": float(native_major),

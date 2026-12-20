@@ -23,6 +23,21 @@ def list_accounts_with_balances(db: Session, include_inactive: bool = False) -> 
         stmt = stmt.where(Account.is_active.is_(True))
     accounts = db.execute(stmt).scalars().all()
 
+    raw_spender_rows = db.execute(
+        select(Transaction.account_id, Transaction.raw_spender)
+        .where(
+            Transaction.raw_spender.is_not(None),
+            Transaction.verification_status != "superseded",
+        )
+        .distinct()
+    ).all()
+    observed_by_acct: dict[Any, list[str]] = defaultdict(list)
+    for acct_id, raw_sp in raw_spender_rows:
+        if raw_sp and raw_sp.strip():
+            observed_by_acct[acct_id].append(raw_sp.strip())
+    for vals in observed_by_acct.values():
+        vals.sort()
+
     results: list[AccountOut] = []
     for acct in accounts:
         latest_snap = None
@@ -54,6 +69,9 @@ def list_accounts_with_balances(db: Session, include_inactive: bool = False) -> 
                 display_name=acct.display_name,
                 account_type=acct.account_type,
                 currency=acct.currency,
+                default_spender=acct.default_spender,
+                spender_aliases=dict(acct.spender_aliases or {}),
+                observed_raw_spenders=observed_by_acct.get(acct.id, []),
                 is_active=acct.is_active,
                 latest_balance_minor=bal_minor,
                 latest_balance_as_of=latest_snap.as_of_at if latest_snap else None,

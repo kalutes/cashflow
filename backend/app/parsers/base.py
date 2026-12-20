@@ -26,6 +26,7 @@ class ParsedStatementTx:
     merchant: str
     kind: TxKind | None = None
     external_id: str | None = None
+    raw_spender: str | None = None
     raw_payload: dict[str, Any] = field(default_factory=dict)
 
 

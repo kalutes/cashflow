@@ -65,6 +65,11 @@ export function TransactionDetailModal({ transaction, currency, onClose }: Trans
                   {transaction.kind === "cc_payment" ? "CC Payment" : "Transfer"}
                 </span>
               )}
+              {transaction.spender && (
+                <span className="text-xs px-2 py-0.5 rounded-md bg-violet-500/10 text-violet-300 border border-violet-500/20">
+                  {transaction.spender}
+                </span>
+              )}
               {transaction.category_name && (
                 <span className="text-xs px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-300 border border-sky-500/20">
                   {transaction.category_group
@@ -175,6 +180,17 @@ export function TransactionDetailModal({ transaction, currency, onClose }: Trans
                   : ""}
               </div>
             </div>
+            {(transaction.spender || transaction.raw_spender) && (
+              <div className="col-span-2 p-2.5 rounded-lg bg-[#0C0F17] border border-[#1C2333]">
+                <div className="text-slate-500">Spender</div>
+                <div className="text-slate-200 font-medium mt-0.5">
+                  {transaction.spender ?? "—"}
+                  {transaction.raw_spender && transaction.raw_spender !== transaction.spender && (
+                    <span className="text-slate-500 font-mono ml-2">({transaction.raw_spender})</span>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {transaction.raw_description !== transaction.merchant && (

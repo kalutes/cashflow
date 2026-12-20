@@ -136,6 +136,7 @@ def resolve_or_create_account(db: Session, parsed: ParsedStatement) -> Account:
         db.add(inst)
         db.flush()
 
+    distinct_raw_spenders = {t.raw_spender for t in parsed.transactions if t.raw_spender}
     acct = Account(
         institution_id=inst.id,
         provider="statement",
@@ -146,6 +147,7 @@ def resolve_or_create_account(db: Session, parsed: ParsedStatement) -> Account:
         display_name=parsed.account_name,
         account_type=parsed.account_type,
         currency=parsed.currency,
+        default_spender=None if len(distinct_raw_spenders) >= 2 else "Me",
     )
     db.add(acct)
     db.flush()
@@ -329,6 +331,8 @@ def reconcile_parsed_statement(
         )
         if dup_verified is not None:
             used_verified_ids.add(dup_verified.id)
+            if ptx.raw_spender and not dup_verified.raw_spender:
+                dup_verified.raw_spender = ptx.raw_spender
             continue
 
         # 2. Match against provisional aggregator rows (exact amount within ±3 days)
@@ -367,6 +371,7 @@ def reconcile_parsed_statement(
             if best_prov.kind not in ("transfer", "cc_payment") or kind in ("transfer", "cc_payment"):
                 best_prov.kind = kind
                 best_prov.excluded_from_cashflow = excluded
+            best_prov.raw_spender = ptx.raw_spender
             best_prov.raw_payload = ptx.raw_payload
             best_prov.updated_at = now
             matched_count += 1
@@ -388,6 +393,7 @@ def reconcile_parsed_statement(
                     statement_id=stmt.id,
                     kind=kind,
                     excluded_from_cashflow=excluded,
+                    raw_spender=ptx.raw_spender,
                     raw_payload=ptx.raw_payload,
                 )
             )

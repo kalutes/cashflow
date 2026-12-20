@@ -74,6 +74,8 @@ class Account(Base):
     display_name: Mapped[str] = mapped_column(Text, nullable=False)
     account_type: Mapped[str] = mapped_column(String(32), nullable=False, default="checking")
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    default_spender: Mapped[str | None] = mapped_column(String(64))
+    spender_aliases: Mapped[dict[str, str] | None] = mapped_column(JSONVariant)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
@@ -180,6 +182,7 @@ class Transaction(Base):
         Index("idx_tx_account_date", "account_id", "transacted_date"),
         Index("idx_tx_dedup_hash", "account_id", "dedup_hash"),
         Index("idx_tx_acct_verif_date", "account_id", "verification_status", "transacted_date"),
+        Index("idx_tx_acct_raw_spender", "account_id", "raw_spender"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -199,6 +202,7 @@ class Transaction(Base):
     kind: Mapped[str] = mapped_column(String(16), nullable=False, default="expense")
     transfer_pair_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("transactions.id"))
     excluded_from_cashflow: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    raw_spender: Mapped[str | None] = mapped_column(String(64))
     raw_payload: Mapped[dict[str, Any]] = mapped_column(JSONVariant, nullable=False, default=dict)
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(

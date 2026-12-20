@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.routing import Route
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app import db as app_db
 from app.auth import PasswordAuthMiddleware
 from app.config import settings
 from app.db import Base, engine
@@ -18,6 +19,7 @@ from app.mcp_server import create_mcp_http_app, mcp_server
 import app.models  # noqa: F401
 from app.routers import accounts, auth, cashflow, health, statements, sync, transactions
 from app.scheduler import build_scheduler
+from app.services.spenders import ensure_spender_schema_and_backfill
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -40,6 +42,8 @@ _mcp_dispatch = _McpDispatchApp()
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     Base.metadata.create_all(bind=engine)
+    with app_db.SessionLocal() as db:
+        ensure_spender_schema_and_backfill(engine, db)
 
     scheduler = None
     if settings.enable_scheduler:

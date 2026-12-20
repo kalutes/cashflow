@@ -175,6 +175,7 @@ def ingest_sync_payload(
                 display_name=n_acct.name,
                 account_type=n_acct.account_type,
                 currency=n_acct.currency,
+                default_spender="Me",
             )
             db.add(acct)
             db.flush()

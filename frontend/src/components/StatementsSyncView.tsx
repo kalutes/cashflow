@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, FileUp, KeyRound, RefreshCw, ShieldAlert, UploadCloud } from "lucide-react";
 import {
   claimSimpleFin,
@@ -6,20 +6,28 @@ import {
   syncFx,
   syncMoneyForward,
   syncSimpleFin,
+  updateAccountSettings,
   uploadMoneyForwardSession,
   uploadStatements,
 } from "../api";
 import { formatShortDateTime, monthLabel, monthShort } from "../format";
-import type { BulkStatementImportResponse, MissingStatementsResponse, SyncStatus } from "../types";
+import type { Account, BulkStatementImportResponse, MissingStatementsResponse, SyncStatus } from "../types";
 
 interface StatementsSyncViewProps {
+  accounts: Account[];
   syncStatus: SyncStatus | null;
   missing: MissingStatementsResponse | null;
   onInspectSlice: (accountId: string, yyyyMm: string) => void;
   onDataChanged: () => void;
 }
 
+interface AccountDraft {
+  defaultSpender: string;
+  aliases: Record<string, string>;
+}
+
 export function StatementsSyncView({
+  accounts,
   syncStatus,
   missing,
   onInspectSlice,
@@ -35,6 +43,51 @@ export function StatementsSyncView({
   const [openDrawer, setOpenDrawer] = useState<"mf" | "sf" | null>(null);
   const [sfToken, setSfToken] = useState("");
   const [mfCookieText, setMfCookieText] = useState("");
+  const [accountDrafts, setAccountDrafts] = useState<Record<string, AccountDraft>>({});
+
+  useEffect(() => {
+    setAccountDrafts((prev) => {
+      const next: Record<string, AccountDraft> = {};
+      for (const a of accounts) {
+        next[a.id] = {
+          defaultSpender: a.default_spender ?? "",
+          aliases: { ...(a.spender_aliases || {}) },
+        };
+      }
+      // Keep clean reference replacement synced with latest server accounts
+      void prev;
+      return next;
+    });
+  }, [accounts]);
+
+  function isAccountDirty(a: Account): boolean {
+    const draft = accountDrafts[a.id];
+    if (!draft) return false;
+    if ((draft.defaultSpender.trim() || "") !== (a.default_spender ?? "")) return true;
+    const rawKeys = new Set([
+      ...(a.observed_raw_spenders || []),
+      ...Object.keys(a.spender_aliases || {}),
+      ...Object.keys(draft.aliases || {}),
+    ]);
+    for (const k of rawKeys) {
+      const cur = (draft.aliases[k] || "").trim();
+      const orig = (a.spender_aliases?.[k] || "").trim();
+      if (cur !== orig) return true;
+    }
+    return false;
+  }
+
+  async function handleSaveAccount(a: Account) {
+    const draft = accountDrafts[a.id];
+    if (!draft) return;
+    await runAction(`acct-${a.id}`, async () => {
+      await updateAccountSettings(a.id, {
+        default_spender: draft.defaultSpender.trim() || null,
+        spender_aliases: draft.aliases,
+      });
+      return `Saved ${a.display_name}.`;
+    });
+  }
 
   async function handleFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
@@ -497,6 +550,96 @@ export function StatementsSyncView({
           </div>
         </div>
       </div>
+
+      {/* Collapsible Account Settings */}
+      {accounts.length > 0 && (
+        <details className="p-4 rounded-xl bg-[#121621] border border-[#1E2534] text-xs">
+          <summary className="cursor-pointer font-semibold uppercase tracking-wider text-slate-400 select-none">
+            Account Settings
+          </summary>
+          <div className="space-y-2.5 mt-3">
+            {accounts.map((a) => {
+              const draft = accountDrafts[a.id] ?? {
+                defaultSpender: a.default_spender ?? "",
+                aliases: { ...(a.spender_aliases || {}) },
+              };
+              const rawKeys = Array.from(
+                new Set([...(a.observed_raw_spenders || []), ...Object.keys(a.spender_aliases || {})])
+              ).sort();
+              const dirty = isAccountDirty(a);
+              const saving = busyAction === `acct-${a.id}`;
+
+              return (
+                <div
+                  key={a.id}
+                  className="p-3 rounded-lg bg-[#0C0F17] border border-[#1C2333] space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-medium text-slate-100 truncate">{a.display_name}</span>
+                      <span className="font-mono text-slate-500 shrink-0">{a.currency}</span>
+                    </div>
+                    <button
+                      disabled={!dirty || busyAction !== null}
+                      onClick={() => void handleSaveAccount(a)}
+                      className={`px-2.5 py-1 rounded-md text-xs font-semibold transition shrink-0 ${
+                        dirty
+                          ? "bg-emerald-500 text-[#04130D] hover:bg-emerald-400"
+                          : "bg-[#182030] text-slate-500 border border-[#263042]"
+                      } disabled:opacity-50`}
+                    >
+                      {saving ? "Saving..." : "Save"}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+                    <label className="text-slate-400 sm:w-32 shrink-0">Default spender</label>
+                    <input
+                      value={draft.defaultSpender}
+                      onChange={(e) =>
+                        setAccountDrafts((prev) => ({
+                          ...prev,
+                          [a.id]: { ...draft, defaultSpender: e.target.value },
+                        }))
+                      }
+                      placeholder="None (untagged)"
+                      className="flex-1 px-2.5 py-1.5 rounded-lg text-xs bg-[#121621] border border-[#263042] text-slate-100 placeholder:text-slate-600 outline-none focus:border-emerald-500/70"
+                    />
+                  </div>
+
+                  {rawKeys.length > 0 && (
+                    <div className="space-y-1.5 pt-1 border-t border-[#181E2A]">
+                      <div className="text-slate-500">Statement users</div>
+                      {rawKeys.map((rawKey) => (
+                        <div key={rawKey} className="flex items-center gap-2">
+                          <span className="font-mono px-2 py-1 rounded-md bg-[#182030] border border-[#263042] text-slate-300 shrink-0">
+                            {rawKey}
+                          </span>
+                          <span className="text-slate-600 shrink-0">→</span>
+                          <input
+                            value={draft.aliases[rawKey] ?? ""}
+                            onChange={(e) =>
+                              setAccountDrafts((prev) => ({
+                                ...prev,
+                                [a.id]: {
+                                  ...draft,
+                                  aliases: { ...draft.aliases, [rawKey]: e.target.value },
+                                },
+                              }))
+                            }
+                            placeholder={rawKey}
+                            className="flex-1 min-w-0 px-2.5 py-1 rounded-lg text-xs bg-[#121621] border border-[#263042] text-slate-100 placeholder:text-slate-500 outline-none focus:border-emerald-500/70"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </details>
+      )}
 
       {/* Collapsible Sync Log */}
       {syncStatus && syncStatus.recent_runs.length > 0 && (

@@ -61,6 +61,7 @@ export default function App() {
   const go = useCallback((nextTab: TabId, ledger?: Partial<LedgerFilters>, replace = false) => {
     const nextLedger: LedgerFilters = {
       account: ledger?.account ?? "",
+      spender: ledger?.spender ?? "",
       month: ledger?.month ?? "",
       status: ledger?.status ?? "",
       hideTransfers: ledger?.hideTransfers ?? false,
@@ -303,6 +304,7 @@ export default function App() {
 
           {route.tab === "statements" && (
             <StatementsSyncView
+              accounts={accounts}
               syncStatus={syncStatus}
               missing={missing}
               onInspectSlice={(accountId, yyyyMm) => go("ledger", { account: accountId, month: yyyyMm })}

@@ -253,6 +253,11 @@ export function OverviewView({
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0 mx-[3px]" />
                       )}
                       <span className="text-xs font-medium text-slate-100 truncate">{t.merchant}</span>
+                      {t.spender && (
+                        <span className="text-xs px-1.5 py-0.5 rounded-md bg-violet-500/10 text-violet-300 border border-violet-500/20 shrink-0">
+                          {t.spender}
+                        </span>
+                      )}
                       {t.category_name && (
                         <span className="text-xs px-1.5 py-0.5 rounded-md bg-sky-500/10 text-sky-300 border border-sky-500/20 shrink-0">
                           {t.category_name}

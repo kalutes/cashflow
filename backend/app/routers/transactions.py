@@ -14,6 +14,7 @@ from app.schemas import TransactionOut
 from app.services.categorization import CategoryResolver, ResolvedCategory
 from app.services.fx import FxLookupCache
 from app.services.money import convert_minor_to_usd_and_jpy
+from app.services.spenders import resolve_tx_spender
 
 router = APIRouter(prefix="/api/transactions", tags=["transactions"])
 
@@ -45,6 +46,8 @@ def _to_tx_out(tx: Transaction, fx: FxLookupCache, resolved_cat: ResolvedCategor
         kind=tx.kind,
         transfer_pair_id=tx.transfer_pair_id,
         excluded_from_cashflow=tx.excluded_from_cashflow,
+        spender=resolve_tx_spender(tx),
+        raw_spender=tx.raw_spender,
         category_name=resolved_cat.name if resolved_cat else None,
         category_group=resolved_cat.group_name if resolved_cat else None,
         raw_payload=tx.raw_payload or {},
@@ -60,6 +63,7 @@ def list_transactions(
     start_date: date | None = Query(default=None),
     end_date: date | None = Query(default=None),
     include_excluded: bool = Query(default=True),
+    spender: str | None = Query(default=None),
     search: str | None = Query(default=None),
     limit: int = Query(default=200, ge=1, le=2000),
     offset: int = Query(default=0, ge=0),
@@ -92,5 +96,20 @@ def list_transactions(
             Transaction.merchant.ilike(pattern) | Transaction.raw_description.ilike(pattern)
         )
 
-    rows = db.execute(stmt.offset(offset).limit(limit)).scalars().all()
+    spender_filter = spender.strip() if spender and spender.strip() else None
+    if spender_filter:
+        all_rows = db.execute(stmt).scalars().all()
+        target_lower = spender_filter.lower()
+        filtered = [
+            r
+            for r in all_rows
+            if (
+                resolve_tx_spender(r) is None
+                if target_lower == "__untagged__"
+                else (resolve_tx_spender(r) or "").lower() == target_lower
+            )
+        ]
+        rows = filtered[offset : offset + limit]
+    else:
+        rows = db.execute(stmt.offset(offset).limit(limit)).scalars().all()
     return [_to_tx_out(r, fx, resolver.resolve(r)) for r in rows]

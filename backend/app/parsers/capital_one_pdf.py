@@ -133,6 +133,7 @@ class CapitalOnePdfParser:
                             raw_description=raw_desc.strip(),
                             merchant=cleaned,
                             kind="cc_payment" if is_payment else "income",
+                            raw_spender=current_user,
                             raw_payload={
                                 "section": "payments",
                                 "authorized_user": current_user,
@@ -174,6 +175,7 @@ class CapitalOnePdfParser:
                             raw_description=raw_desc.strip(),
                             merchant=cleaned,
                             kind="income" if is_refund else "expense",
+                            raw_spender=current_user,
                             raw_payload={
                                 "section": "transactions",
                                 "authorized_user": current_user,
@@ -198,6 +200,7 @@ class CapitalOnePdfParser:
                             raw_description=raw_desc.strip(),
                             merchant=clean_merchant(raw_desc),
                             kind="expense",
+                            raw_spender=current_user,
                             raw_payload={
                                 "section": "fees",
                                 "authorized_user": current_user or "Primary",

@@ -39,6 +39,16 @@ def update_account(
         acct.statement_key = patch.statement_key
     if patch.account_number_last4 is not None:
         acct.account_number_last4 = patch.account_number_last4
+    if "default_spender" in patch.model_fields_set:
+        val = (patch.default_spender or "").strip()
+        acct.default_spender = val or None
+    if "spender_aliases" in patch.model_fields_set:
+        cleaned = {
+            k.strip(): v.strip()
+            for k, v in (patch.spender_aliases or {}).items()
+            if k.strip() and v.strip()
+        }
+        acct.spender_aliases = cleaned
     if patch.is_active is not None:
         acct.is_active = patch.is_active
     db.commit()

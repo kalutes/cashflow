@@ -2,6 +2,7 @@ export type TabId = "overview" | "ledger" | "statements";
 
 export interface LedgerFilters {
   account: string;
+  spender: string;
   month: string;
   status: "" | "verified" | "provisional";
   hideTransfers: boolean;
@@ -28,6 +29,7 @@ export function parseLocation(loc: Location = window.location): RouteState {
     tab,
     ledger: {
       account: params.get("account") || "",
+      spender: params.get("spender") || "",
       month: params.get("month") || "",
       status,
       hideTransfers: params.get("hideTransfers") === "1",
@@ -42,6 +44,7 @@ export function buildPath(tab: TabId, ledger?: Partial<LedgerFilters>): string {
 
   const params = new URLSearchParams();
   if (ledger?.account) params.set("account", ledger.account);
+  if (ledger?.spender) params.set("spender", ledger.spender);
   if (ledger?.month) params.set("month", ledger.month);
   if (ledger?.status) params.set("status", ledger.status);
   if (ledger?.hideTransfers) params.set("hideTransfers", "1");

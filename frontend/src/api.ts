@@ -57,6 +57,19 @@ export function fetchAccounts(): Promise<Account[]> {
   return apiFetch<Account[]>("/api/accounts");
 }
 
+export interface AccountSettingsPatch {
+  default_spender: string | null;
+  spender_aliases: Record<string, string>;
+}
+
+export function updateAccountSettings(accountId: string, patch: AccountSettingsPatch): Promise<Account> {
+  return apiFetch<Account>(`/api/accounts/${accountId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+}
+
 export function fetchMonthlyCashflow(): Promise<MonthlyCashflowResponse> {
   return apiFetch<MonthlyCashflowResponse>("/api/cashflow/monthly");
 }
@@ -75,6 +88,7 @@ export function fetchMissingStatements(): Promise<MissingStatementsResponse> {
 
 export interface TransactionQuery {
   account_id?: string;
+  spender?: string;
   verification_status?: string;
   include_excluded?: boolean;
   start_date?: string;
@@ -87,6 +101,7 @@ export interface TransactionQuery {
 export function fetchTransactions(q: TransactionQuery = {}): Promise<Transaction[]> {
   const params = new URLSearchParams();
   if (q.account_id) params.set("account_id", q.account_id);
+  if (q.spender) params.set("spender", q.spender);
   if (q.verification_status) params.set("verification_status", q.verification_status);
   if (q.include_excluded !== undefined) params.set("include_excluded", String(q.include_excluded));
   if (q.start_date) params.set("start_date", q.start_date);

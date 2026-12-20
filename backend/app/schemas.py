@@ -112,6 +112,9 @@ class AccountOut(BaseModel):
     display_name: str
     account_type: str
     currency: str
+    default_spender: str | None = None
+    spender_aliases: dict[str, str] = Field(default_factory=dict)
+    observed_raw_spenders: list[str] = Field(default_factory=list)
     is_active: bool
     latest_balance_minor: int | None = None
     latest_balance_as_of: datetime | None = None
@@ -124,6 +127,8 @@ class AccountPatch(BaseModel):
     account_type: AccountType | None = None
     statement_key: str | None = None
     account_number_last4: str | None = None
+    default_spender: str | None = None
+    spender_aliases: dict[str, str] | None = None
     is_active: bool | None = None
 
 
@@ -163,6 +168,8 @@ class TransactionOut(BaseModel):
     kind: str
     transfer_pair_id: uuid.UUID | None
     excluded_from_cashflow: bool
+    spender: str | None = None
+    raw_spender: str | None = None
     category_name: str | None = None
     category_group: str | None = None
     raw_payload: dict[str, Any] = Field(default_factory=dict)
